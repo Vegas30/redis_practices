@@ -1,153 +1,53 @@
-### Windows — пошагово
+# Redis Practices — FastAPI и Redis
 
-#### Шаг 1. Установи Docker Desktop
+Учебный API для практики базовых команд Redis через HTTP. Цель — понять работу клиента Redis, хранение ключей и значений, а также запуск приложения и базы в Docker Compose.
 
-1. Скачай: https://www.docker.com/products/docker-desktop/
-2. Запусти установщик, согласись со всем
-3. Перезагрузи компьютер (обязательно!)
-4. Открой Docker Desktop — дождись пока иконка в трее станет зелёной
-5. Проверь в PowerShell:
+## Что реализовано сейчас
 
+| HTTP-маршрут | Команды Redis |
+|---|---|
+| `GET /pr1/ping` | PING |
+| `GET /pr1/set-get` | SET, GET |
+| `GET /pr1/del-exists` | EXISTS, DEL |
 
-```powershell
-docker --version
-# → Docker version 27.x.x (если видишь версию — всё ок)
+Маршруты второго и третьего примера изменяют один демонстрационный ключ. Это учебные примеры, а не дизайн production REST API. Остальные структуры Redis и очистка БД пока не реализованы отдельными маршрутами.
 
-docker compose version
-# → Docker Compose version v2.x.x
-```
+## Стек
 
-> Если пишет "не найдена команда" — перезагрузи ещё раз и убедись что Docker Desktop запущен.
+Python 3.12 (Docker), FastAPI, redis-py, Redis 7, Uvicorn, Docker Compose.
 
-#### Шаг 2. Скачай проект
+## Запуск в Docker
 
-Вариант А — через Git:
-```powershell
-git clone <url_репозитория>
-cd redis_start_practice
-```
+Требуются Docker и Docker Compose:
 
-Вариант Б — скопируй папку на рабочий стол и открой в терминале:
-```powershell
-cd C:\Users\ТвоёИмя\Desktop\redis_start_practice
-```
-
-#### Шаг 3. Запусти одной командой
-
-```powershell
+```bash
+git clone https://github.com/Vegas30/redis_practices.git
+cd redis_practices
 docker compose up --build
 ```
 
-Что произойдёт:
-- Docker скачает образ Redis (~15 МБ) и Python (~50 МБ)
-- Соберёт контейнер с твоим приложением
-- Запустит Redis и FastAPI
-- В консоли появится: `Uvicorn running on http://0.0.0.0:8000`
+Compose поднимает Redis (6379) и API (8000). Откройте [Swagger UI](http://127.0.0.1:8000/docs) и последовательно вызовите три маршрута. Redis хранит данные в именованном volume.
 
-#### Шаг 4. Открой в браузере
-
-```
-http://127.0.0.1:8000/docs
-```
-
-Готово!
-
-
-#### Остановить:
-```powershell
-# Ctrl+C в терминале где запущен docker compose
-# Или в новом терминале:
-docker compose down
-```
-
----
-
-### macOS — пошагово
-
-#### Вариант А: Через Docker (универсальный)
+Примеры проверок:
 
 ```bash
-# 1. Установи Docker Desktop
-# Скачай: https://www.docker.com/products/docker-desktop/
-# Открой .dmg, перетащи в Applications, запусти
-
-# 2. Проверь
-docker --version
-docker compose version
-
-# 3. Перейди в папку проекта
-cd ~/Desktop/redis_start_practice  # или где лежит проект
-
-# 4. Запусти
-docker compose up --build
-
-# 5. Открой http://127.0.0.1:8000/docs
+curl http://127.0.0.1:8000/pr1/ping
+curl http://127.0.0.1:8000/pr1/set-get
+curl http://127.0.0.1:8000/pr1/del-exists
 ```
 
-#### Вариант Б: Без Docker (нативно)
+Остановить контейнеры: `docker compose down` (данные volume не удаляются).
 
-```bash
-# 1. Установи Homebrew (если ещё нет)
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+## Структура
 
-# 2. Установи Redis
-brew install redis
-brew services start redis
-
-# Проверь:
-redis-cli ping
-# → PONG
-
-# 3. Установи Python-зависимости
-cd ~/Desktop/redis_start_practice
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-
-# 4. Запусти
-python main.py
-
-# 5. Открой http://127.0.0.1:8000/docs
+```text
+app/main.py                   FastAPI-приложение
+app/core/redis.py             подключение Redis
+app/services/redis_service.py сервис строковых команд
+app/routers/practice01.py     учебные эндпоинты
+Dockerfile / docker-compose.yml
 ```
 
----
+## Дальнейшее развитие
 
-### Linux (Ubuntu/Debian) — пошагово
-
-#### Вариант А: Через Docker
-
-```bash
-# 1. Установи Docker
-sudo apt update
-sudo apt install docker.io docker-compose-plugin -y
-sudo systemctl start docker
-sudo usermod -aG docker $USER
-# Перелогинься (или: newgrp docker)
-
-# 2. Запусти
-cd ~/redis_start_practice
-docker compose up --build
-
-# 3. Открой http://127.0.0.1:8000/docs
-```
-
-#### Вариант Б: Без Docker
-
-```bash
-# 1. Redis
-sudo apt update && sudo apt install redis-server -y
-sudo systemctl start redis
-redis-cli ping  # → PONG
-
-# 2. Python
-sudo apt install python3 python3-venv -y
-cd ~/redis_start_practice
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-
-# 3. Запусти
-python main.py
-```
-
----
+TTL, списки, множества, хеши, sorted sets, кэширование и rate limiting — направления следующих практик, а не уже реализованные возможности. В текущей версии нет автоматических тестов. Используйте изолированную локальную среду; Redis опубликован на порту 6379 без production-защиты.
